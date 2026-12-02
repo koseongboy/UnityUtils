@@ -61,9 +61,51 @@ namespace KoSeongBoy.UnityUtils
             return result;
         }
 
+        private static string Signature(MethodInfo method)
+        {
+            var ps = method.GetParameters();
+            var parts = new string[ps.Length];
+            for (int i = 0; i < ps.Length; i++) parts[i] = TypeName(ps[i].ParameterType) + " " + ps[i].Name;
+            return method.Name + "(" + string.Join(", ", parts) + ")";
+        }
+
+        private static string TypeName(Type t)
+        {
+            if (t == typeof(int)) return "int";
+            if (t == typeof(float)) return "float";
+            if (t == typeof(bool)) return "bool";
+            if (t == typeof(string)) return "string";
+            if (t == typeof(long)) return "long";
+            if (t == typeof(double)) return "double";
+            return t.Name;
+        }
+
+        private static VisualElement CreateBox(MethodInfo method, string label)
+        {
+            var box = new VisualElement { tooltip = label };
+            box.style.marginTop = 4;
+            box.style.marginBottom = 2;
+            box.style.paddingLeft = 6;
+            box.style.paddingRight = 6;
+            box.style.paddingTop = 4;
+            box.style.paddingBottom = 6;
+            box.style.backgroundColor = new Color(0f, 0f, 0f, 0.15f);
+            box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = 1;
+            box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor = box.style.borderRightColor = new Color(0.4f, 0.4f, 0.4f, 0.6f);
+            box.style.borderTopLeftRadius = box.style.borderTopRightRadius = box.style.borderBottomLeftRadius = box.style.borderBottomRightRadius = 3;
+
+            var title = new Label("[ContextMenu] " + Signature(method));
+            title.style.unityFontStyleAndWeight = FontStyle.Bold;
+            title.style.marginBottom = 4;
+            box.Add(title);
+            return box;
+        }
+
         private static VisualElement CreateSimple(MethodInfo method, string label, Object[] targets)
         {
-            return new Button(() => Invoke(method, targets, Array.Empty<object>())) { text = label };
+            var box = CreateBox(method, label);
+            box.Add(new Button(() => Invoke(method, targets, Array.Empty<object>())) { text = "Start" });
+            return box;
         }
 
         private static VisualElement CreateWithParameters(MethodInfo method, string label, Object[] targets)
@@ -76,11 +118,7 @@ namespace KoSeongBoy.UnityUtils
                 values[method] = args;
             }
 
-            var foldout = new Foldout { text = label, value = expanded.TryGetValue(method, out var e) && e };
-            foldout.RegisterValueChangedCallback(evt =>
-            {
-                if (evt.target == foldout) expanded[method] = evt.newValue;
-            });
+            var box = CreateBox(method, label);
 
             bool supported = true;
             for (int i = 0; i < parameters.Length; i++)
@@ -90,17 +128,17 @@ namespace KoSeongBoy.UnityUtils
                 if (field == null)
                 {
                     supported = false;
-                    foldout.Add(new Label($"{ObjectNames.NicifyVariableName(parameters[i].Name)}: unsupported type {parameters[i].ParameterType.Name}"));
+                    box.Add(new Label($"{ObjectNames.NicifyVariableName(parameters[i].Name)}: unsupported type {parameters[i].ParameterType.Name}"));
                 }
-                else foldout.Add(field);
+                else box.Add(field);
             }
 
-            var invoke = new Button(() => Invoke(method, targets, (object[])args.Clone())) { text = "Invoke " + label };
-            invoke.SetEnabled(supported);
-            foldout.Add(invoke);
-            return foldout;
+            var start = new Button(() => Invoke(method, targets, (object[])args.Clone())) { text = "Start" };
+            start.style.marginTop = 4;
+            start.SetEnabled(supported);
+            box.Add(start);
+            return box;
         }
-
         private static object DefaultFor(ParameterInfo p)
         {
             var type = p.ParameterType;

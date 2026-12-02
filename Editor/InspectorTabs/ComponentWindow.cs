@@ -19,6 +19,7 @@ namespace KoSeongBoy.UnityUtils
         private InspectorElement inspector;
 #if UNITY_EDITOR_WIN
         [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
         [StructLayout(LayoutKind.Sequential)] private struct POINT { public int x, y; }
 #endif
 
@@ -85,7 +86,10 @@ namespace KoSeongBoy.UnityUtils
             scroll.Add(inspector);
             frame.Add(scroll);
 
+            root.focusable = true;
             root.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Escape) { e.StopPropagation(); Close(); } }, TrickleDown.TrickleDown);
+            root.schedule.Execute(PollEscape).Every(30);
+            root.schedule.Execute(() => root.Focus());
             root.schedule.Execute(FitHeight).Every(100);
             root.schedule.Execute(CheckTarget).Every(500);
         }
@@ -172,6 +176,21 @@ namespace KoSeongBoy.UnityUtils
         private static void SetRadius(VisualElement e, float r)
         {
             e.style.borderTopLeftRadius = e.style.borderTopRightRadius = e.style.borderBottomLeftRadius = e.style.borderBottomRightRadius = r;
+        }
+
+        // Popup windows often never receive key events from the OS, so poll Esc while the pointer is over the popup.
+        private bool escWasDown;
+
+        private void PollEscape()
+        {
+#if UNITY_EDITOR_WIN
+            bool down = (GetAsyncKeyState(0x1B) & 0x8000) != 0;
+            bool pressed = down && !escWasDown;
+            escWasDown = down;
+            if (!pressed) return;
+            var mouse = ScreenMouse(Vector2.zero);
+            if (focusedWindow == this || new Rect(position.position, position.size).Contains(mouse)) Close();
+#endif
         }
 
         private void CheckTarget()

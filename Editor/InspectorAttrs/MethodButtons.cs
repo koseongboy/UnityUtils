@@ -104,11 +104,27 @@ namespace KoSeongBoy.UnityUtils
         }
 
         // UITK tooltips anchor to the element rect; draw our own just below the cursor instead.
+        // Topmost element under the panel tree; it carries the editor theme styles (the bare tree does not).
+        private static VisualElement TopContainer(VisualElement e)
+        {
+            var tree = e.panel?.visualTree;
+            if (tree == null) return null;
+            while (e != null && e.parent != tree) e = e.parent;
+            return e;
+        }
+
         private static void AttachCursorTip(VisualElement owner, string text)
         {
             var tip = new Label(text) { pickingMode = PickingMode.Ignore };
             tip.style.position = Position.Absolute;
-            tip.style.display = DisplayStyle.None;
+            tip.style.whiteSpace = WhiteSpace.NoWrap;
+            tip.style.flexShrink = 0;
+            tip.style.width = StyleKeyword.Auto;
+            tip.style.minWidth = 24;
+            tip.style.overflow = Overflow.Visible;
+            tip.style.color = Color.white;
+            tip.style.fontSize = 12;
+            tip.style.unityTextAlign = TextAnchor.MiddleLeft;
             tip.style.paddingLeft = tip.style.paddingRight = 6;
             tip.style.paddingTop = tip.style.paddingBottom = 2;
             tip.style.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.95f);
@@ -121,13 +137,12 @@ namespace KoSeongBoy.UnityUtils
 
             owner.RegisterCallback<PointerMoveEvent>(e =>
             {
-                var root = owner.panel?.visualTree;
+                var root = TopContainer(owner);
                 if (root == null) return;
                 if (tip.parent != root) root.Add(tip);
                 var local = root.WorldToLocal(e.position);
                 tip.style.left = local.x + 10;
                 tip.style.top = local.y + 18;
-                tip.style.display = DisplayStyle.Flex;
                 tip.BringToFront();
             });
             owner.RegisterCallback<PointerLeaveEvent>(_ => Hide());

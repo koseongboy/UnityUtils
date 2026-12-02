@@ -25,16 +25,17 @@ namespace KoSeongBoy.UnityUtils
             this.window = window;
             name = ElementName;
 
+            style.position = Position.Absolute;
+            style.top = 0;
+            style.backgroundColor = EditorGUIUtility.isProSkin ? new Color(0.22f, 0.22f, 0.22f) : new Color(0.8f, 0.8f, 0.8f);
+            // Leave the native "+" (create) button visible at the far left.
+            style.left = 28;
+            style.right = 0;
             style.flexDirection = FlexDirection.Row;
             style.alignItems = Align.Center;
-            style.flexShrink = 0;
             style.height = 22;
             style.paddingLeft = 2;
             style.paddingRight = 2;
-            style.borderBottomWidth = 1;
-            style.borderBottomColor = new Color(0f, 0f, 0f, 0.35f);
-            style.backgroundColor = EditorGUIUtility.isProSkin ? new Color(0.2f, 0.2f, 0.2f) : new Color(0.8f, 0.8f, 0.8f);
-
             back = MakeNavButton("<", () => Step(-1));
             forward = MakeNavButton(">", () => Step(1));
             Add(back);
@@ -47,6 +48,14 @@ namespace KoSeongBoy.UnityUtils
             tabs.style.overflow = Overflow.Hidden;
             tabs.style.marginLeft = 4;
             Add(tabs);
+
+            var search = new TextField { value = "" };
+            search.style.width = 140;
+            search.style.flexShrink = 0;
+            search.style.marginLeft = 2;
+            search.style.marginRight = 2;
+            search.RegisterValueChangedCallback(e => ProjectBrowserAccess.SetSearch(window, e.newValue));
+            Add(search);
 
             RegisterCallback<DragEnterEvent>(OnDragEnter);
             RegisterCallback<DragUpdatedEvent>(OnDragUpdated);

@@ -1,5 +1,32 @@
+﻿# IDE
 .vs/
 .idea/
+.vscode/
 *.csproj
 *.sln
+*.slnx
 *.user
+*.suo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Unity generated (if this folder is ever opened as a project)
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]serSettings/
+MemoryCaptures/
+sysinfo.txt
+
+# Local-only
+*.log
+*.tmp
+*.swp
+
+# NOTE: do NOT ignore *.meta - the package needs them.

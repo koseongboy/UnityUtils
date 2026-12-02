@@ -115,16 +115,23 @@ namespace KoSeongBoy.UnityUtils
             tip.style.borderTopWidth = tip.style.borderBottomWidth = tip.style.borderLeftWidth = tip.style.borderRightWidth = 1;
             tip.style.borderTopColor = tip.style.borderBottomColor = tip.style.borderLeftColor = tip.style.borderRightColor = new Color(0.4f, 0.4f, 0.4f);
             tip.style.borderTopLeftRadius = tip.style.borderTopRightRadius = tip.style.borderBottomLeftRadius = tip.style.borderBottomRightRadius = 3;
-            owner.Add(tip);
+
+            // Parent the tip to the panel root so it draws above every field/button, but stays below popups.
+            void Hide() => tip.RemoveFromHierarchy();
 
             owner.RegisterCallback<PointerMoveEvent>(e =>
             {
-                var local = owner.WorldToLocal(e.position);
+                var root = owner.panel?.visualTree;
+                if (root == null) return;
+                if (tip.parent != root) root.Add(tip);
+                var local = root.WorldToLocal(e.position);
                 tip.style.left = local.x + 10;
                 tip.style.top = local.y + 18;
                 tip.style.display = DisplayStyle.Flex;
+                tip.BringToFront();
             });
-            owner.RegisterCallback<PointerLeaveEvent>(_ => tip.style.display = DisplayStyle.None);
+            owner.RegisterCallback<PointerLeaveEvent>(_ => Hide());
+            owner.RegisterCallback<DetachFromPanelEvent>(_ => Hide());
         }
 
         private static VisualElement CreateSimple(MethodInfo method, string label, Object[] targets)

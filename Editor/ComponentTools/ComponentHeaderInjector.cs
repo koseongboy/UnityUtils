@@ -81,7 +81,7 @@ namespace KoSeongBoy.UnityUtils
                 bar = new VisualElement { name = ButtonName };
                 bar.style.position = Position.Absolute;
                 bar.style.top = 1;
-                bar.style.right = 78;
+                bar.style.right = 62;
                 bar.style.flexDirection = FlexDirection.Row;
                 host.Add(bar);
             }

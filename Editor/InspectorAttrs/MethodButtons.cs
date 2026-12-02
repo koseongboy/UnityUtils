@@ -95,13 +95,36 @@ namespace KoSeongBoy.UnityUtils
             box.style.borderTopLeftRadius = box.style.borderTopRightRadius = box.style.borderBottomLeftRadius = box.style.borderBottomRightRadius = 3;
 
             var title = new Label("[ContextMenu] " + Signature(method));
-            // Tooltip on the small title only: UITK anchors tooltips to the element rect, so a large box puts it far from the cursor.
-            if (label != method.Name) title.tooltip = label;
             title.style.alignSelf = Align.FlexStart;
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             title.style.marginBottom = 4;
             box.Add(title);
+            AttachCursorTip(box, label);
             return box;
+        }
+
+        // UITK tooltips anchor to the element rect; draw our own just below the cursor instead.
+        private static void AttachCursorTip(VisualElement owner, string text)
+        {
+            var tip = new Label(text) { pickingMode = PickingMode.Ignore };
+            tip.style.position = Position.Absolute;
+            tip.style.display = DisplayStyle.None;
+            tip.style.paddingLeft = tip.style.paddingRight = 6;
+            tip.style.paddingTop = tip.style.paddingBottom = 2;
+            tip.style.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.95f);
+            tip.style.borderTopWidth = tip.style.borderBottomWidth = tip.style.borderLeftWidth = tip.style.borderRightWidth = 1;
+            tip.style.borderTopColor = tip.style.borderBottomColor = tip.style.borderLeftColor = tip.style.borderRightColor = new Color(0.4f, 0.4f, 0.4f);
+            tip.style.borderTopLeftRadius = tip.style.borderTopRightRadius = tip.style.borderBottomLeftRadius = tip.style.borderBottomRightRadius = 3;
+            owner.Add(tip);
+
+            owner.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                var local = owner.WorldToLocal(e.position);
+                tip.style.left = local.x + 10;
+                tip.style.top = local.y + 18;
+                tip.style.display = DisplayStyle.Flex;
+            });
+            owner.RegisterCallback<PointerLeaveEvent>(_ => tip.style.display = DisplayStyle.None);
         }
 
         private static VisualElement CreateSimple(MethodInfo method, string label, Object[] targets)

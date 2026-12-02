@@ -41,6 +41,18 @@ namespace KoSeongBoy.UnityUtils
         {
             if (root == null) return;
 
+            if (root.userData == null)
+            {
+                root.userData = "uu-esc";
+                root.RegisterCallback<KeyDownEvent>(e =>
+                {
+                    if (e.keyCode != KeyCode.Escape || !ComponentClipboard.HasAny) return;
+                    ComponentClipboard.Clear();
+                    nextTick = 0;
+                    e.StopPropagation();
+                }, TrickleDown.TrickleDown);
+            }
+
             root.Query<VisualElement>().Build().ForEach(element =>
             {
                 if (element.GetType().Name != "EditorElement") return;

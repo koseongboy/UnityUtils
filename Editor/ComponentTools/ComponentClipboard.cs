@@ -45,6 +45,10 @@ namespace KoSeongBoy.UnityUtils
             return Load().entries.Exists(e => e.id == id);
         }
 
+        public static bool HasAny => Load().entries.Count > 0;
+
+        public static void Clear() => SessionState.SetString(Key, "");
+
         public static void Toggle(Component component)
         {
             if (component == null) return;

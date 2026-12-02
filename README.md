@@ -1,17 +1,24 @@
 # UnityUtils
 
-Personal Unity editor utilities (UPM package).
+개인용 Unity 에디터 유틸리티 UPM 패키지 (Unity 6000.3 기준, Editor 전용, asmdef 없음).
 
-## Install
+## 설치
 Package Manager → Add package from git URL:
 
 ```
 https://github.com/koseongboy/UnityUtils.git
 ```
 
-## Layout
-- `Editor/` – editor-only scripts (excluded from builds, no asmdef needed)
-- Menus live under `Tools/UnityUtils/`
+로컬 개발 시 `Packages/manifest.json`에 `"com.koseongboy.unityutils": "file:<경로>/UnityUtils"`.
 
-## Features
-- Hierarchy: Alt-click a row to set icon/color (stored in `ProjectSettings/UnityUtilsStyleData.asset`)
+## 기능
+| 영역 | 기능 |
+|---|---|
+| Hierarchy | Alt+클릭으로 아이콘/색상 지정, 씬 이름 클릭 시 씬 목록 + 즐겨찾기(경로 툴팁), 컴포넌트 미니맵(Alt+클릭 시 해당 컴포넌트 창) |
+| Project | 폴더 탭 바(드래그로 추가, 뒤로/앞으로, 검색창), Alt+클릭으로 아이콘/색상 지정, 폴더 내용/이름 기반 자동 아이콘 |
+| Inspector | 선택 뒤로/앞으로 + 북마크 탭, 컴포넌트 별도 창, 다중 컴포넌트 복사/붙여넣기, 플레이모드 값 저장, `[Header]` 접기, `[ContextMenu]` 버튼(파라미터 지원) |
+
+메뉴는 `Tools/UnityUtils/` 아래에 있습니다. 스타일 데이터는 `ProjectSettings/UnityUtilsStyleData.asset`에 저장됩니다.
+
+## 문서
+- [수동 테스트 가이드](Documentation~/TESTING.md)

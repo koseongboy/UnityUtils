@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -16,6 +17,20 @@ namespace KoSeongBoy.UnityUtils
 
         private ScrollView scroll;
         private InspectorElement inspector;
+#if UNITY_EDITOR_WIN
+        [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
+        [StructLayout(LayoutKind.Sequential)] private struct POINT { public int x, y; }
+#endif
+
+        // Window-independent mouse position; panel-local coordinates shift while the window moves and cause jitter.
+        private Vector2 ScreenMouse(Vector2 local)
+        {
+#if UNITY_EDITOR_WIN
+            if (GetCursorPos(out var p)) return new Vector2(p.x, p.y) / EditorGUIUtility.pixelsPerPoint;
+#endif
+            return position.position + local;
+        }
+
         private Vector2 dragStartMouse;
         private Vector2 dragStartOrigin;
         private bool dragging;
@@ -113,14 +128,14 @@ namespace KoSeongBoy.UnityUtils
             {
                 if (e.button != 0 || e.target is Button) return;
                 dragging = true;
-                dragStartMouse = position.position + (Vector2)e.position;
+                dragStartMouse = ScreenMouse(e.position);
                 dragStartOrigin = position.position;
                 header.CapturePointer(e.pointerId);
             });
             header.RegisterCallback<PointerMoveEvent>(e =>
             {
                 if (!dragging) return;
-                var mouse = position.position + (Vector2)e.position;
+                var mouse = ScreenMouse(e.position);
                 var rect = position;
                 rect.position = dragStartOrigin + (mouse - dragStartMouse);
                 position = rect;

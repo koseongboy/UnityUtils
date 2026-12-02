@@ -82,7 +82,7 @@ namespace KoSeongBoy.UnityUtils
 
         private static VisualElement CreateBox(MethodInfo method, string label)
         {
-            var box = new VisualElement { tooltip = label };
+            var box = new VisualElement();
             box.style.marginTop = 4;
             box.style.marginBottom = 2;
             box.style.paddingLeft = 6;
@@ -95,6 +95,9 @@ namespace KoSeongBoy.UnityUtils
             box.style.borderTopLeftRadius = box.style.borderTopRightRadius = box.style.borderBottomLeftRadius = box.style.borderBottomRightRadius = 3;
 
             var title = new Label("[ContextMenu] " + Signature(method));
+            // Tooltip on the small title only: UITK anchors tooltips to the element rect, so a large box puts it far from the cursor.
+            if (label != method.Name) title.tooltip = label;
+            title.style.alignSelf = Align.FlexStart;
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             title.style.marginBottom = 4;
             box.Add(title);

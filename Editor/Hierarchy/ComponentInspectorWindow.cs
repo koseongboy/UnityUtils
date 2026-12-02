@@ -1,5 +1,7 @@
 using UnityEditor;
+using UnityEditor.UIElements;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace KoSeongBoy.UnityUtils
 {
@@ -21,37 +23,23 @@ namespace KoSeongBoy.UnityUtils
             window.ShowUtility();
         }
 
-        private void OnDisable() => DestroyEditor();
-
-        private void DestroyEditor()
+        // UI Toolkit body so both IMGUI and CreateInspectorGUI-based editors render.
+        private void CreateGUI()
         {
-            if (editor != null) DestroyImmediate(editor);
-            editor = null;
-        }
+            var root = rootVisualElement;
+            root.Clear();
+            if (target == null) return;
 
-        private void OnGUI()
-        {
-            if (target == null)
+            root.Add(new IMGUIContainer(DrawHeader));
+            var scrollView = new ScrollView();
+            scrollView.style.flexGrow = 1;
+            scrollView.Add(new InspectorElement(target));
+            root.Add(scrollView);
+            root.schedule.Execute(() =>
             {
-                DestroyEditor();
-                Close();
-                GUIUtility.ExitGUI();
-                return;
-            }
-
-            if (editor == null || editor.target != target)
-            {
-                DestroyEditor();
-                editor = Editor.CreateEditor(target);
-            }
-
-            DrawHeader();
-
-            scroll = EditorGUILayout.BeginScrollView(scroll);
-            if (editor != null) editor.OnInspectorGUI();
-            EditorGUILayout.EndScrollView();
+                if (target == null) Close();
+            }).Every(500);
         }
-
         private void DrawHeader()
         {
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))

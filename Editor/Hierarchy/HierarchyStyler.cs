@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -26,7 +26,8 @@ namespace KoSeongBoy.UnityUtils
             var iconRect = new Rect(rect.x, rect.y, 16f, 16f);
 
             if (e.type == EventType.MouseDown && e.button == 0 && e.alt && e.mousePosition.x >= iconRect.x
-                && rect.Contains(e.mousePosition))
+                && rect.Contains(e.mousePosition)
+                && !ComponentMinimap.IsOverIcon(instanceId, rect, e.mousePosition))
             {
                 if (EditorUtility.EntityIdToObject(instanceId) is GameObject clicked)
                 {

@@ -64,7 +64,7 @@ namespace KoSeongBoy.UnityUtils
                 int hit = FindIndex(rects, e.mousePosition);
                 if (hit < 0) return;
                 e.Use();
-                ComponentInspectorWindow.Open(comps[hit]);
+                ComponentWindow.Open(comps[hit], GUIUtility.GUIToScreenPoint(e.mousePosition));
                 return;
             }
 

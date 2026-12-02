@@ -1,4 +1,3 @@
-using System;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -6,11 +5,20 @@ using UnityEngine.UIElements;
 
 namespace KoSeongBoy.UnityUtils
 {
+    // Borderless floating popup showing one component's inspector. Draggable by its header, closed with X / Esc.
     public class ComponentWindow : EditorWindow
     {
+        private const float MaxHeight = 768f;
+        private const float DefaultWidth = 420f;
+        private const float HeaderHeight = 28f;
+
         [SerializeField] private Component target;
 
-        private Editor editor;
+        private ScrollView scroll;
+        private InspectorElement inspector;
+        private Vector2 dragStartMouse;
+        private Vector2 dragStartOrigin;
+        private bool dragging;
 
         public static void Open(Component component, Vector2 screenPos)
         {
@@ -18,13 +26,19 @@ namespace KoSeongBoy.UnityUtils
 
             var window = CreateInstance<ComponentWindow>();
             window.target = component;
-            window.titleContent = new GUIContent(Title(component));
-            window.ShowUtility();
-            window.position = new Rect(screenPos, new Vector2(380f, 300f));
+            window.titleContent = new GUIContent(ObjectNames.GetInspectorTitle(component));
+            window.position = new Rect(screenPos, new Vector2(InspectorWidth(), 120f));
+            window.ShowPopup();
             window.Build();
+            window.Focus();
         }
 
-        private static string Title(Component c) => ObjectNames.GetInspectorTitle(c);
+        private static float InspectorWidth()
+        {
+            foreach (var w in Resources.FindObjectsOfTypeAll<EditorWindow>())
+                if (w.GetType().Name == "InspectorWindow" && w.position.width > 100f) return w.position.width;
+            return DefaultWidth;
+        }
 
         private void OnEnable()
         {
@@ -32,57 +46,117 @@ namespace KoSeongBoy.UnityUtils
             EditorApplication.delayCall += CheckTarget;
         }
 
-        private void OnDisable() => DestroyEditor();
-
-        private void DestroyEditor()
-        {
-            if (editor != null) DestroyImmediate(editor);
-            editor = null;
-        }
-
         private void Build()
         {
             var root = rootVisualElement;
             root.Clear();
-            DestroyEditor();
-
             if (target == null) return;
 
-            titleContent = new GUIContent(Title(target));
-            editor = Editor.CreateEditor(target);
+            var frame = new VisualElement();
+            frame.style.flexGrow = 1;
+            frame.style.backgroundColor = new Color(0.16f, 0.16f, 0.16f);
+            SetBorder(frame, 1f, new Color(0.38f, 0.38f, 0.38f));
+            SetRadius(frame, 4f);
+            frame.style.overflow = Overflow.Hidden;
+            root.Add(frame);
 
-            var header = new VisualElement();
-            header.style.flexDirection = FlexDirection.Row;
-            header.style.alignItems = Align.Center;
-            header.style.height = 22;
-            header.style.paddingLeft = 4;
-            header.style.borderBottomWidth = 1;
-            header.style.borderBottomColor = new Color(0f, 0f, 0f, 0.35f);
-            header.style.backgroundColor = new Color(0.5f, 0.5f, 0.5f, 0.12f);
+            frame.Add(BuildHeader());
 
-            var label = new Label();
-            label.style.flexGrow = 1;
-            label.style.unityFontStyleAndWeight = FontStyle.Bold;
-            label.text = Title(target) + "  (" + target.gameObject.name + ")";
-            header.Add(label);
-
-            var close = new Button(Close) { text = "x", tooltip = "Close" };
-            close.style.width = 20;
-            close.style.height = 18;
-            close.style.paddingLeft = close.style.paddingRight = 0;
-            header.Add(close);
-            root.Add(header);
-
-            var scroll = new ScrollView();
+            scroll = new ScrollView();
             scroll.style.flexGrow = 1;
             scroll.contentContainer.style.paddingLeft = 4;
             scroll.contentContainer.style.paddingRight = 4;
+            inspector = new InspectorElement(target);
+            scroll.Add(inspector);
+            frame.Add(scroll);
 
-            // InspectorElement binds and builds both IMGUI and UI Toolkit editors.
-            scroll.Add(new InspectorElement(target));
-            root.Add(scroll);
-
+            root.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Escape) Close(); });
+            root.schedule.Execute(FitHeight).Every(100);
             root.schedule.Execute(CheckTarget).Every(500);
+        }
+
+        private VisualElement BuildHeader()
+        {
+            var header = new VisualElement();
+            header.style.flexDirection = FlexDirection.Row;
+            header.style.alignItems = Align.Center;
+            header.style.height = HeaderHeight;
+            header.style.flexShrink = 0;
+            header.style.paddingLeft = 8;
+            header.style.paddingRight = 6;
+
+            var icon = new Image { image = EditorGUIUtility.ObjectContent(target, target.GetType()).image };
+            icon.style.width = 16;
+            icon.style.height = 16;
+            icon.style.marginRight = 8;
+            header.Add(icon);
+
+            var label = new Label(ObjectNames.NicifyVariableName(target.GetType().Name));
+            label.tooltip = target.gameObject.name;
+            label.style.flexGrow = 1;
+            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            label.style.fontSize = 13;
+            header.Add(label);
+
+            var close = new Button(Close) { text = "\u2715", tooltip = "Close" };
+            close.style.width = 22;
+            close.style.height = 20;
+            close.style.paddingLeft = 0;
+            close.style.paddingRight = 0;
+            close.style.backgroundColor = StyleKeyword.None;
+            SetBorder(close, 0f, Color.clear);
+            close.RegisterCallback<PointerEnterEvent>(_ => close.style.backgroundColor = new Color(1f, 1f, 1f, 0.12f));
+            close.RegisterCallback<PointerLeaveEvent>(_ => close.style.backgroundColor = StyleKeyword.None);
+            header.Add(close);
+
+            header.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0 || e.target is Button) return;
+                dragging = true;
+                dragStartMouse = position.position + (Vector2)e.position;
+                dragStartOrigin = position.position;
+                header.CapturePointer(e.pointerId);
+            });
+            header.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (!dragging) return;
+                var mouse = position.position + (Vector2)e.position;
+                var rect = position;
+                rect.position = dragStartOrigin + (mouse - dragStartMouse);
+                position = rect;
+            });
+            header.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (!dragging) return;
+                dragging = false;
+                header.ReleasePointer(e.pointerId);
+            });
+            return header;
+        }
+
+        // Size the popup to its content, capped at MaxHeight.
+        private void FitHeight()
+        {
+            if (scroll == null || inspector == null) return;
+            float content = scroll.contentContainer.layout.height;
+            if (float.IsNaN(content) || content <= 0f) return;
+
+            float wanted = Mathf.Min(MaxHeight, content + HeaderHeight + 4f);
+            if (Mathf.Abs(position.height - wanted) < 2f) return;
+            var rect = position;
+            rect.height = wanted;
+            position = rect;
+        }
+
+        private static void SetBorder(VisualElement e, float width, Color color)
+        {
+            e.style.borderTopWidth = e.style.borderBottomWidth = e.style.borderLeftWidth = e.style.borderRightWidth = width;
+            e.style.borderTopColor = e.style.borderBottomColor = e.style.borderLeftColor = e.style.borderRightColor = color;
+        }
+
+        private static void SetRadius(VisualElement e, float r)
+        {
+            e.style.borderTopLeftRadius = e.style.borderTopRightRadius = e.style.borderBottomLeftRadius = e.style.borderBottomRightRadius = r;
         }
 
         private void CheckTarget()

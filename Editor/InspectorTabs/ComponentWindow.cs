@@ -85,7 +85,7 @@ namespace KoSeongBoy.UnityUtils
             scroll.Add(inspector);
             frame.Add(scroll);
 
-            root.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Escape) Close(); });
+            root.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Escape) { e.StopPropagation(); Close(); } }, TrickleDown.TrickleDown);
             root.schedule.Execute(FitHeight).Every(100);
             root.schedule.Execute(CheckTarget).Every(500);
         }

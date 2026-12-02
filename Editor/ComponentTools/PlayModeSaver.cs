@@ -56,6 +56,24 @@ namespace KoSeongBoy.UnityUtils
             store.entries.RemoveAll(e => e.id == id);
             store.entries.Add(new Entry { id = id, json = EditorJsonUtility.ToJson(component) });
             Persist(store);
+            ApplyToPrefabNow(component);
+        }
+
+        // Prefab instances can be written to their asset immediately, even in Play Mode.
+        private static void ApplyToPrefabNow(Component component)
+        {
+            if (!PrefabUtility.IsPartOfPrefabInstance(component)) return;
+            var source = PrefabUtility.GetCorrespondingObjectFromSource(component);
+            if (source == null) return;
+            var path = AssetDatabase.GetAssetPath(source);
+            if (string.IsNullOrEmpty(path)) return;
+            try
+            {
+                PrefabUtility.ApplyObjectOverride(component, path, InteractionMode.AutomatedAction);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[UnityUtils] Saved {component.GetType().Name} to prefab '{path}'.", component);
+            }
+            catch (Exception ex) { Debug.LogWarning("[UnityUtils] Prefab save failed: " + ex.Message); }
         }
 
         private static void OnPlayModeChanged(PlayModeStateChange change)

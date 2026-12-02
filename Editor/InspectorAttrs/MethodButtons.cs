@@ -1,0 +1,254 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace KoSeongBoy.UnityUtils
+{
+    // Builds buttons for [ContextMenu] methods; parameterized ones get an expandable argument form.
+    public static class MethodButtons
+    {
+        private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Static |
+                                           BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        private static readonly Dictionary<MethodInfo, object[]> values = new Dictionary<MethodInfo, object[]>();
+        private static readonly Dictionary<MethodInfo, bool> expanded = new Dictionary<MethodInfo, bool>();
+
+        public static VisualElement Create(Object[] targets)
+        {
+            if (targets == null || targets.Length == 0 || targets[0] == null) return null;
+
+            var methods = Collect(targets[0].GetType());
+            if (methods.Count == 0) return null;
+
+            var root = new VisualElement();
+            root.style.marginTop = 6;
+            foreach (var (method, label) in methods)
+                root.Add(method.GetParameters().Length == 0
+                    ? CreateSimple(method, label, targets)
+                    : CreateWithParameters(method, label, targets));
+            return root;
+        }
+
+        private static List<(MethodInfo, string)> Collect(Type type)
+        {
+            var chain = new List<Type>();
+            for (var t = type; t != null && t != typeof(object); t = t.BaseType) chain.Add(t);
+            chain.Reverse();
+
+            var result = new List<(MethodInfo, string)>();
+            var seen = new HashSet<string>();
+            foreach (var t in chain)
+            {
+                foreach (var m in t.GetMethods(Flags))
+                {
+                    if (m.IsAbstract || m.ContainsGenericParameters) continue;
+                    var attr = m.GetCustomAttribute<ContextMenu>(false);
+                    if (attr == null || attr.validate) continue;
+                    if (!seen.Add(m.ToString())) continue;
+
+                    var name = string.IsNullOrEmpty(attr.menuItem) ? m.Name : attr.menuItem;
+                    var slash = name.LastIndexOf('/');
+                    if (slash >= 0) name = name.Substring(slash + 1);
+                    result.Add((m, name));
+                }
+            }
+            return result;
+        }
+
+        private static VisualElement CreateSimple(MethodInfo method, string label, Object[] targets)
+        {
+            return new Button(() => Invoke(method, targets, Array.Empty<object>())) { text = label };
+        }
+
+        private static VisualElement CreateWithParameters(MethodInfo method, string label, Object[] targets)
+        {
+            var parameters = method.GetParameters();
+            if (!values.TryGetValue(method, out var args) || args.Length != parameters.Length)
+            {
+                args = new object[parameters.Length];
+                for (int i = 0; i < args.Length; i++) args[i] = DefaultFor(parameters[i]);
+                values[method] = args;
+            }
+
+            var foldout = new Foldout { text = label, value = expanded.TryGetValue(method, out var e) && e };
+            foldout.RegisterValueChangedCallback(evt =>
+            {
+                if (evt.target == foldout) expanded[method] = evt.newValue;
+            });
+
+            bool supported = true;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                int index = i;
+                var field = CreateField(parameters[i], args[i], v => args[index] = v);
+                if (field == null)
+                {
+                    supported = false;
+                    foldout.Add(new Label($"{ObjectNames.NicifyVariableName(parameters[i].Name)}: unsupported type {parameters[i].ParameterType.Name}"));
+                }
+                else foldout.Add(field);
+            }
+
+            var invoke = new Button(() => Invoke(method, targets, (object[])args.Clone())) { text = "Invoke " + label };
+            invoke.SetEnabled(supported);
+            foldout.Add(invoke);
+            return foldout;
+        }
+
+        private static object DefaultFor(ParameterInfo p)
+        {
+            var type = p.ParameterType;
+            if (p.HasDefaultValue && p.DefaultValue != null && !(p.DefaultValue is DBNull) && !(p.DefaultValue is Missing))
+            {
+                try { return type.IsEnum ? Enum.ToObject(type, p.DefaultValue) : Convert.ChangeType(p.DefaultValue, type); }
+                catch (Exception) { }
+            }
+            if (type == typeof(string)) return string.Empty;
+            if (type == typeof(Color)) return Color.white;
+            if (type.IsValueType) return Activator.CreateInstance(type);
+            return null;
+        }
+
+        private static VisualElement CreateField(ParameterInfo p, object current, Action<object> set)
+        {
+            var type = p.ParameterType;
+            var label = ObjectNames.NicifyVariableName(p.Name);
+
+            if (type == typeof(int))
+            {
+                var f = new IntegerField(label) { value = (int)current };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type == typeof(long))
+            {
+                var f = new LongField(label) { value = (long)current };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type == typeof(float))
+            {
+                var f = new FloatField(label) { value = (float)current };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type == typeof(double))
+            {
+                var f = new DoubleField(label) { value = (double)current };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type == typeof(bool))
+            {
+                var f = new Toggle(label) { value = (bool)current };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type == typeof(string))
+            {
+                var f = new TextField(label) { value = (string)current ?? string.Empty };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type.IsEnum)
+            {
+                var value = (Enum)Enum.ToObject(type, current ?? Activator.CreateInstance(type));
+                if (type.IsDefined(typeof(FlagsAttribute), false))
+                {
+                    var f = new EnumFlagsField(label, value);
+                    f.RegisterValueChangedCallback(e => set(e.newValue));
+                    return f;
+                }
+                var en = new EnumField(label, value);
+                en.RegisterValueChangedCallback(e => set(e.newValue));
+                return en;
+            }
+            if (type == typeof(Vector2))
+            {
+                var f = new Vector2Field(label) { value = (Vector2)current };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type == typeof(Vector3))
+            {
+                var f = new Vector3Field(label) { value = (Vector3)current };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type == typeof(Vector4))
+            {
+                var f = new Vector4Field(label) { value = (Vector4)current };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type == typeof(Color))
+            {
+                var f = new ColorField(label) { value = (Color)current };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            if (type == typeof(LayerMask))
+            {
+                var f = new LayerMaskField(label, ((LayerMask)current).value);
+                f.RegisterValueChangedCallback(e => set((LayerMask)e.newValue));
+                return f;
+            }
+            if (typeof(Object).IsAssignableFrom(type))
+            {
+                var f = new ObjectField(label)
+                {
+                    objectType = type,
+                    allowSceneObjects = true,
+                    value = current as Object,
+                };
+                f.RegisterValueChangedCallback(e => set(e.newValue));
+                return f;
+            }
+            return null;
+        }
+
+        private static void Invoke(MethodInfo method, Object[] targets, object[] args)
+        {
+            try
+            {
+                if (method.IsStatic)
+                {
+                    Run(method, null, args);
+                    return;
+                }
+
+                foreach (var t in targets)
+                {
+                    if (t == null) continue;
+                    if (!Application.isPlaying) Undo.RecordObject(t, method.Name);
+                    Run(method, t, (object[])args.Clone());
+                    EditorUtility.SetDirty(t);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+        }
+
+        private static void Run(MethodInfo method, object instance, object[] args)
+        {
+            try
+            {
+                var result = method.Invoke(instance, args);
+                if (result is IEnumerator routine && instance is MonoBehaviour mb && Application.isPlaying)
+                    mb.StartCoroutine(routine);
+            }
+            catch (TargetInvocationException ex)
+            {
+                Debug.LogException(ex.InnerException ?? ex);
+            }
+        }
+    }
+}

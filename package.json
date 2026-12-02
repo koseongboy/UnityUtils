@@ -1,0 +1,8 @@
+{
+  "name": "com.koseongboy.unityutils",
+  "displayName": "Unity Utils",
+  "version": "0.1.0",
+  "unity": "2021.3",
+  "description": "Personal Unity editor utilities.",
+  "author": { "name": "koseongboy" }
+}

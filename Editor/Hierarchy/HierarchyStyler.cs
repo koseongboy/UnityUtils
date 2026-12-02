@@ -22,6 +22,7 @@ namespace KoSeongBoy.UnityUtils
 
         private static void OnItemGUI(int instanceId, Rect rect)
         {
+            if (!UtilsSettings.IsEnabled(UtilsFeature.HierarchyStyle)) return;
             var e = Event.current;
             var iconRect = new Rect(rect.x, rect.y, 16f, 16f);
 

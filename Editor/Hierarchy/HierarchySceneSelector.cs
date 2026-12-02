@@ -20,6 +20,7 @@ namespace KoSeongBoy.UnityUtils
 
         private static void OnItemGUI(int instanceId, Rect rect)
         {
+            if (!UtilsSettings.IsEnabled(UtilsFeature.SceneSelector)) return;
             var e = Event.current;
             if (e.type != EventType.Repaint && e.type != EventType.MouseDown) return;
             if (!TryGetScene(instanceId, out var scene)) return;

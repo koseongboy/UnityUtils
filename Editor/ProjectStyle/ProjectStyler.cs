@@ -16,6 +16,7 @@ namespace KoSeongBoy.UnityUtils
 
         private static void OnItemGUI(string guid, Rect rect)
         {
+            if (!UtilsSettings.IsEnabled(UtilsFeature.ProjectStyle)) return;
             var e = Event.current;
             bool grid = rect.height > 24f;
 

@@ -39,7 +39,14 @@ namespace KoSeongBoy.UnityUtils
         private static void Inject(EditorWindow window)
         {
             var root = window.rootVisualElement;
-            if (root == null || root.Q(InspectorNavBar.ElementName) != null) return;
+            if (root == null) return;
+            var existing = root.Q(InspectorNavBar.ElementName);
+            if (!UtilsSettings.IsEnabled(UtilsFeature.InspectorNavBar))
+            {
+                existing?.RemoveFromHierarchy();
+                return;
+            }
+            if (existing != null) return;
 
             var bar = new InspectorNavBar();
             root.Insert(0, bar);

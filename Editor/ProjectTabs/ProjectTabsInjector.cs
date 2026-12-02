@@ -27,6 +27,7 @@ namespace KoSeongBoy.UnityUtils
         private static void Inject()
         {
             if (!ProjectBrowserAccess.IsAvailable) return;
+            bool enabled = UtilsSettings.IsEnabled(UtilsFeature.ProjectTabs);
 
             foreach (var obj in ProjectBrowserAccess.FindWindows())
             {
@@ -38,6 +39,11 @@ namespace KoSeongBoy.UnityUtils
                 if (root == null) continue;
 
                 var existing = root.Q<ProjectTabBar>(ProjectTabBar.ElementName);
+                if (!enabled)
+                {
+                    existing?.RemoveFromHierarchy();
+                    continue;
+                }
                 if (existing != null)
                 {
                     if (root.IndexOf(existing) != 0) existing.SendToBack();

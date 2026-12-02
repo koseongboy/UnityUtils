@@ -41,7 +41,12 @@ namespace KoSeongBoy.UnityUtils
         {
             if (root == null) return;
 
-            if (root.userData == null)
+            if (!UtilsSettings.IsEnabled(UtilsFeature.ComponentHeaderTools))
+            {
+                root.Query<VisualElement>(ButtonName).ForEach(e => e.RemoveFromHierarchy());
+                root.Q(PasteName)?.RemoveFromHierarchy();
+                return;
+            }
             {
                 root.userData = "uu-esc";
                 root.RegisterCallback<KeyDownEvent>(e =>

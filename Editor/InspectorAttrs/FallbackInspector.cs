@@ -17,7 +17,7 @@ namespace KoSeongBoy.UnityUtils
 
         public override VisualElement CreateInspectorGUI()
         {
-            if (!IsUserScript(target)) return null;
+            if (!IsUserScript(target) || !UtilsSettings.IsEnabled(UtilsFeature.InspectorAttributes)) return null;
 
             var root = new VisualElement();
             var type = target.GetType();

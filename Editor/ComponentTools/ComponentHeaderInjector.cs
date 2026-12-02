@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEditor;
@@ -84,7 +84,7 @@ namespace KoSeongBoy.UnityUtils
             }
             copy.userData = component;
             var copied = ComponentClipboard.Contains(component);
-            SetState(copy, copied, "C", "\u2713", new Color(0.3f, 0.7f, 1f), "Toggle component for multi-copy");
+            SetState(copy, copied, "TreeEditor.Duplicate", new Color(0.3f, 0.7f, 1f), "Toggle component for multi-copy");
 
             var save = bar.Q<Button>("uu-save");
             if (!EditorApplication.isPlaying)
@@ -99,9 +99,10 @@ namespace KoSeongBoy.UnityUtils
                 bar.Add(save);
             }
             save.userData = component;
-            SetState(save, PlayModeSaver.IsSaved(component), "S", "\u2713", new Color(0.3f, 0.85f, 0.3f), "Keep these values after exiting Play Mode");
+            SetState(save, PlayModeSaver.IsSaved(component), "SaveAs", new Color(0.3f, 0.85f, 0.3f), "Keep these values after exiting Play Mode");
         }
 
+        // Flat icon button (no button chrome), tinted when active.
         private static Button CreateButton(string name)
         {
             var b = new Button { name = name };
@@ -111,22 +112,26 @@ namespace KoSeongBoy.UnityUtils
             b.style.marginRight = 1;
             b.style.marginTop = 0;
             b.style.marginBottom = 0;
-            b.style.paddingLeft = 0;
-            b.style.paddingRight = 0;
-            b.style.paddingTop = 0;
-            b.style.paddingBottom = 0;
-            b.style.fontSize = 10;
+            b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = 0;
+            b.style.backgroundColor = StyleKeyword.None;
+            b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = 0;
+            b.style.backgroundSize = new BackgroundSize(14, 14);
+            b.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
+            b.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Center);
+            b.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
+            b.RegisterCallback<PointerEnterEvent>(_ => b.style.backgroundColor = new Color(1f, 1f, 1f, 0.1f));
+            b.RegisterCallback<PointerLeaveEvent>(_ => b.style.backgroundColor = StyleKeyword.None);
             return b;
         }
 
-        private static void SetState(Button b, bool on, string off, string onText, Color color, string tooltip)
+        private static void SetState(Button b, bool on, string iconName, Color color, string tooltip)
         {
-            b.text = on ? onText : off;
+            b.text = string.Empty;
             b.tooltip = tooltip;
-            b.style.color = on ? color : new StyleColor(StyleKeyword.Null);
-            b.style.unityFontStyleAndWeight = on ? FontStyle.Bold : FontStyle.Normal;
+            var icon = EditorGUIUtility.FindTexture(iconName);
+            if (icon != null) b.style.backgroundImage = Background.FromTexture2D(icon);
+            b.style.unityBackgroundImageTintColor = on ? color : new Color(1f, 1f, 1f, 0.6f);
         }
-
         private static void RefreshPaste(VisualElement root)
         {
             var count = ComponentClipboard.PasteableCount(Selection.activeGameObject);

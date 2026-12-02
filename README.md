@@ -12,3 +12,6 @@ https://github.com/koseongboy/UnityUtils.git
 ## Layout
 - `Editor/` – editor-only scripts (excluded from builds, no asmdef needed)
 - Menus live under `Tools/UnityUtils/`
+
+## Features
+- Hierarchy: Alt-click a row to set icon/color (stored in `ProjectSettings/UnityUtilsStyleData.asset`)

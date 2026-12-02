@@ -20,5 +20,10 @@ https://github.com/koseongboy/UnityUtils.git
 
 메뉴는 `Tools/UnityUtils/` 아래에 있습니다. 스타일 데이터는 `ProjectSettings/UnityUtilsStyleData.asset`에 저장됩니다.
 
+설정 창: `Tools/UnityUtils/Settings`에서 기능별로 켜고 끌 수 있습니다(사용자별 EditorPrefs 저장).
+
+## 안내
+이 패키지는 독립적으로 직접 작성한 구현이며, 다른 Unity 에셋 및 그 제작자와 무관합니다. 아이콘은 Unity 내장 아이콘만 사용합니다. MIT 라이선스.
+
 ## 문서
 - [수동 테스트 가이드](Documentation~/TESTING.md)

@@ -1,5 +1,6 @@
 using System;
 using UnityEditor;
+using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -77,22 +78,11 @@ namespace KoSeongBoy.UnityUtils
             scroll.contentContainer.style.paddingLeft = 4;
             scroll.contentContainer.style.paddingRight = 4;
 
-            VisualElement body = null;
-            try { body = editor.CreateInspectorGUI(); }
-            catch (Exception e) { Debug.LogException(e); }
-
-            if (body != null) scroll.Add(body);
-            else scroll.Add(new IMGUIContainer(DrawIMGUI));
+            // InspectorElement binds and builds both IMGUI and UI Toolkit editors.
+            scroll.Add(new InspectorElement(target));
             root.Add(scroll);
 
             root.schedule.Execute(CheckTarget).Every(500);
-        }
-
-        private void DrawIMGUI()
-        {
-            if (editor == null || editor.target == null) return;
-            EditorGUIUtility.labelWidth = Mathf.Max(80f, position.width * 0.4f);
-            editor.OnInspectorGUI();
         }
 
         private void CheckTarget()

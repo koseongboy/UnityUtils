@@ -106,8 +106,8 @@ namespace KoSeongBoy.UnityUtils
         private static Button CreateButton(string name)
         {
             var b = new Button { name = name };
-            b.style.width = 18;
-            b.style.height = 18;
+            b.style.width = 20;
+            b.style.height = 20;
             b.style.marginLeft = 1;
             b.style.marginRight = 1;
             b.style.marginTop = 0;
@@ -115,7 +115,7 @@ namespace KoSeongBoy.UnityUtils
             b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = 0;
             b.style.backgroundColor = StyleKeyword.None;
             b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = 0;
-            b.style.backgroundSize = new BackgroundSize(14, 14);
+            b.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
             b.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
             b.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Center);
             b.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);

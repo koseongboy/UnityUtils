@@ -57,7 +57,13 @@ namespace KoSeongBoy.UnityUtils
             }
         }
 
-        public void Persist() => Save(true);
+        public static event System.Action Changed;
+
+        public void Persist()
+        {
+            Save(true);
+            Changed?.Invoke();
+        }
 
         private List<StyleEntry> List(StyleDomain domain) =>
             domain == StyleDomain.SceneObject ? sceneObjects : assets;

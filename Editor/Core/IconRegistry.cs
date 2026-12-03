@@ -49,7 +49,15 @@ namespace KoSeongBoy.UnityUtils
 
         public static Texture Get(string id)
         {
-            if (string.IsNullOrEmpty(id) || !sources.TryGetValue(id, out var source)) return null;
+            if (string.IsNullOrEmpty(id)) return null;
+            if (id.StartsWith(LetterIcon.Prefix) && id.Length == LetterIcon.Prefix.Length + 1)
+            {
+                if (cache.TryGetValue(id, out var letter) && letter != null) return letter;
+                letter = LetterIcon.Create(id[LetterIcon.Prefix.Length]);
+                cache[id] = letter;
+                return letter;
+            }
+            if (!sources.TryGetValue(id, out var source)) return null;
             if (cache.TryGetValue(id, out var tex) && tex != null) return tex;
             tex = source();
             cache[id] = tex;

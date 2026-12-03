@@ -47,6 +47,7 @@ namespace KoSeongBoy.UnityUtils
                 Selection.selectionChanged += Refresh;
                 SelectionHistory.Changed += Refresh;
                 BookmarkStore.Changed += Refresh;
+                StyleData.Changed += Refresh;
                 Refresh();
             });
             RegisterCallback<DetachFromPanelEvent>(_ =>
@@ -54,6 +55,7 @@ namespace KoSeongBoy.UnityUtils
                 Selection.selectionChanged -= Refresh;
                 SelectionHistory.Changed -= Refresh;
                 BookmarkStore.Changed -= Refresh;
+                StyleData.Changed -= Refresh;
             });
         }
 
@@ -113,6 +115,11 @@ namespace KoSeongBoy.UnityUtils
             icon.pickingMode = PickingMode.Ignore;
             if (obj != null) icon.image = AssetPreview.GetMiniThumbnail(obj);
             else icon.tintColor = new Color(1f, 1f, 1f, 0.35f);
+            if (obj != null && TryGetStyle(obj, out var styledIcon, out var tint))
+            {
+                if (styledIcon != null) icon.image = styledIcon;
+                if (tint.HasValue) icon.tintColor = tint.Value;
+            }
             if (icon.image == null) icon.image = EditorGUIUtility.IconContent("GameObject Icon").image;
             tab.Add(icon);
 
@@ -133,6 +140,27 @@ namespace KoSeongBoy.UnityUtils
                 e.StopPropagation();
             });
             return tab;
+        }
+
+        // Mirrors the Hierarchy / Project styling so a bookmark looks like the original row.
+        private static bool TryGetStyle(Object obj, out Texture icon, out Color? tint)
+        {
+            icon = null;
+            tint = null;
+            StyleEntry style;
+            if (obj is GameObject go && !EditorUtility.IsPersistent(go))
+            {
+                if (!StyleData.instance.TryGet(StyleDomain.SceneObject, HierarchyStyler.GetKey(go), out style)) return false;
+            }
+            else
+            {
+                var guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(obj));
+                if (!StyleData.instance.TryGet(StyleDomain.Asset, guid, out style)) return false;
+            }
+
+            icon = IconRegistry.Get(style.iconId);
+            if (style.hasColor) tint = style.color;
+            return icon != null || tint.HasValue;
         }
 
         private static bool HasDroppable() =>

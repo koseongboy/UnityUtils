@@ -44,7 +44,8 @@ namespace KoSeongBoy.UnityUtils
         public override Vector2 GetWindowSize()
         {
             int iconRows = Mathf.CeilToInt((icons.Count + 1) / (float)Columns);
-            return new Vector2(Columns * Cell + Pad * 2, Cell + iconRows * Cell + Pad * 3);
+            int letterRows = Mathf.CeilToInt(LetterIcon.Characters.Length / (float)Columns);
+            return new Vector2(Columns * Cell + Pad * 2, Cell + (iconRows + letterRows) * Cell + Pad * 4);
         }
 
         public override void OnGUI(Rect rect)
@@ -71,6 +72,18 @@ namespace KoSeongBoy.UnityUtils
             {
                 var id = icons[i];
                 var r = CellRect(i + 1, y);
+                bool selected = current != null && current.iconId == id;
+                if (Button(r, selected, null))
+                    Choose(() => onIcon(id));
+                GUI.DrawTexture(Inset(r), IconRegistry.Get(id), ScaleMode.ScaleToFit);
+            }
+
+            y += Mathf.CeilToInt((icons.Count + 1) / (float)Columns) * Cell + Pad;
+
+            for (int i = 0; i < LetterIcon.Characters.Length; i++)
+            {
+                var id = LetterIcon.Prefix + LetterIcon.Characters[i];
+                var r = CellRect(i, y);
                 bool selected = current != null && current.iconId == id;
                 if (Button(r, selected, null))
                     Choose(() => onIcon(id));

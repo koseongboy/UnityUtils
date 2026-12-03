@@ -82,7 +82,7 @@ namespace KoSeongBoy.UnityUtils
             EditorApplication.RepaintHierarchyWindow();
         }
 
-        private static string GetKey(Object obj)
+        internal static string GetKey(Object obj)
         {
             if (obj == null) return null;
             if (keyCache.TryGetValue(obj, out var cached)) return cached;

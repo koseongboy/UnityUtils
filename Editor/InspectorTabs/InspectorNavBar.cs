@@ -128,6 +128,12 @@ namespace KoSeongBoy.UnityUtils
                 if (e.button == 0)
                 {
                     if (obj == null) return;
+                    if (e.altKey)
+                    {
+                        ComponentWindow.Open(obj, GUIUtility.GUIToScreenPoint(e.mousePosition));
+                        e.StopPropagation();
+                        return;
+                    }
                     Selection.activeObject = obj;
                     EditorGUIUtility.PingObject(obj);
                 }

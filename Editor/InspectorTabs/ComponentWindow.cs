@@ -13,7 +13,7 @@ namespace KoSeongBoy.UnityUtils
         private const float DefaultWidth = 420f;
         private const float HeaderHeight = 28f;
 
-        [SerializeField] private Component target;
+        [SerializeField] private Object target;
 
         private ScrollView scroll;
         private InspectorElement inspector;
@@ -36,7 +36,7 @@ namespace KoSeongBoy.UnityUtils
         private Vector2 dragStartOrigin;
         private bool dragging;
 
-        public static void Open(Component component, Vector2 screenPos)
+        public static void Open(Object component, Vector2 screenPos)
         {
             if (component == null) return;
 
@@ -84,6 +84,9 @@ namespace KoSeongBoy.UnityUtils
             scroll.contentContainer.style.paddingRight = 4;
             inspector = new InspectorElement(target);
             scroll.Add(inspector);
+            if (target is GameObject go)
+                foreach (var comp in go.GetComponents<Component>())
+                    if (comp != null) scroll.Add(new InspectorElement(comp));
             frame.Add(scroll);
 
             root.focusable = true;
@@ -110,8 +113,8 @@ namespace KoSeongBoy.UnityUtils
             icon.style.marginRight = 8;
             header.Add(icon);
 
-            var label = new Label(ObjectNames.NicifyVariableName(target.GetType().Name));
-            label.tooltip = target.gameObject.name;
+            var label = new Label(            target is Component ? ObjectNames.NicifyVariableName(target.GetType().Name) : target.name);
+                        label.tooltip = target is Component tc ? tc.gameObject.name : AssetDatabase.GetAssetPath(target);
             label.style.flexGrow = 1;
             label.style.unityFontStyleAndWeight = FontStyle.Bold;
             label.style.fontSize = 13;

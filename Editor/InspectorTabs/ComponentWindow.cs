@@ -36,11 +36,23 @@ namespace KoSeongBoy.UnityUtils
         private Vector2 dragStartOrigin;
         private bool dragging;
 
-        public static void Open(Object component, Vector2 screenPos)
+        [SerializeField] private bool centered;
+
+        public static void OpenCentered(Object obj)
+        {
+            if (obj == null) return;
+            var size = new Vector2(InspectorWidth(), 120f);
+            Open(obj, CenterOnEditor(size), true);
+        }
+
+        public static void Open(Object component, Vector2 screenPos) => Open(component, screenPos, false);
+
+        private static void Open(Object component, Vector2 screenPos, bool center)
         {
             if (component == null) return;
 
             var window = CreateInstance<ComponentWindow>();
+            window.centered = center;
             window.target = component;
             window.titleContent = new GUIContent(ObjectNames.GetInspectorTitle(component));
             window.position = new Rect(screenPos, new Vector2(InspectorWidth(), 120f));
@@ -167,7 +179,15 @@ namespace KoSeongBoy.UnityUtils
             if (Mathf.Abs(position.height - wanted) < 2f) return;
             var rect = position;
             rect.height = wanted;
+            if (centered) rect.y = CenterOnEditor(rect.size).y;
             position = rect;
+        }
+
+        // Screen-space top-left that centers a window of the given size over the main editor window.
+        internal static Vector2 CenterOnEditor(Vector2 size)
+        {
+            var main = EditorGUIUtility.GetMainWindowPosition();
+            return new Vector2(main.x + (main.width - size.x) * 0.5f, main.y + (main.height - size.y) * 0.5f);
         }
 
         private static void SetBorder(VisualElement e, float width, Color color)

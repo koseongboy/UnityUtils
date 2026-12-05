@@ -170,7 +170,7 @@ namespace KoSeongBoy.UnityUtils
                 if (string.IsNullOrEmpty(current)) return;
                 if (e.altKey)
                 {
-                    FolderWindow.Open(current, GUIUtility.GUIToScreenPoint(e.position));
+                    FolderWindow.Open(current);
                     e.StopPropagation();
                     return;
                 }

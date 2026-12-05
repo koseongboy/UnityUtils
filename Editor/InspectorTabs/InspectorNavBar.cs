@@ -130,7 +130,7 @@ namespace KoSeongBoy.UnityUtils
                     if (obj == null) return;
                     if (e.altKey)
                     {
-                        ComponentWindow.Open(obj, GUIUtility.GUIToScreenPoint(e.mousePosition));
+                        ComponentWindow.OpenCentered(obj);
                         e.StopPropagation();
                         return;
                     }

@@ -168,12 +168,6 @@ namespace KoSeongBoy.UnityUtils
                 if (e.button != 0) return;
                 var current = AssetDatabase.GUIDToAssetPath(guid);
                 if (string.IsNullOrEmpty(current)) return;
-                if (e.altKey)
-                {
-                    FolderWindow.Open(current);
-                    e.StopPropagation();
-                    return;
-                }
                 lastSeen = null;
                 ProjectBrowserAccess.Navigate(window, current);
                 e.StopPropagation();

@@ -14,7 +14,7 @@ namespace KoSeongBoy.UnityUtils
         private readonly EditorWindow window;
         private readonly VisualElement root;
 
-        private Component pending;
+        private UnityEngine.Object pending;
 
         private ComponentHeaderHook(EditorWindow window, VisualElement root)
         {
@@ -41,7 +41,7 @@ namespace KoSeongBoy.UnityUtils
 
             try
             {
-                var component = FindComponent(e.target as VisualElement);
+                var component = FindTarget(e.target as VisualElement);
                 if (component == null) return;
 
                 pending = component;
@@ -65,8 +65,15 @@ namespace KoSeongBoy.UnityUtils
 
             try
             {
-                var pos = window.position.position + root.LocalToWorld(e.mousePosition);
-                ComponentWindow.Open(component, pos);
+                if (component is Component)
+                {
+                    var pos = window.position.position + root.LocalToWorld(e.mousePosition);
+                    ComponentWindow.Open(component, pos);
+                }
+                else
+                {
+                    ComponentWindow.OpenCentered(component);
+                }
             }
             catch (Exception ex)
             {
@@ -74,13 +81,14 @@ namespace KoSeongBoy.UnityUtils
             }
         }
 
-        private Component FindComponent(VisualElement target)
+        // Components match by header name; the object's own header (GameObject / ScriptableObject / asset) falls back to position.
+        private UnityEngine.Object FindTarget(VisualElement target)
         {
             var header = FindHeaderAncestor(target);
             if (header == null) return null;
 
             var editors = GetEditors();
-            if (editors == null) return null;
+            if (editors == null || editors.Length == 0) return null;
 
             var headers = new List<VisualElement>();
             CollectHeaders(root, headers);
@@ -96,8 +104,10 @@ namespace KoSeongBoy.UnityUtils
             }
 
             int index = headers.IndexOf(header);
-            if (index >= 0 && headers.Count == editors.Length && editors[index].target is Component byIndex)
-                return byIndex;
+            if (index >= 0 && headers.Count == editors.Length && editors[index] != null && editors[index].target != null)
+                return editors[index].target;
+            if (index == 0 && editors[0] != null && !(editors[0].target is Component))
+                return editors[0].target;
             return null;
         }
 

@@ -4,6 +4,8 @@ Unity 에디터 작업을 편하게 해 주는 UPM 패키지입니다. (Unity 60
 
 > **설정 창 열기: 메뉴 `Tools > UnityUtils > Settings`**
 > 아래 모든 기능을 켜고 끌 수 있고, 항목에 마우스를 올리면 설명이 뜹니다. 설정은 사용자별로 저장되며 git으로 공유되지 않습니다.
+>
+> **패키지 업데이트: 메뉴 `Tools > UnityUtils > Update Package`** (git 패키지는 자동 갱신되지 않아 이 메뉴로 최신 커밋을 받습니다)
 
 ## 설치
 Package Manager → Add package from git URL:

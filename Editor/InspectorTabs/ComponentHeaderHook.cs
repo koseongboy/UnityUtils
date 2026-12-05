@@ -104,10 +104,29 @@ namespace KoSeongBoy.UnityUtils
             }
 
             int index = headers.IndexOf(header);
-            if (index >= 0 && headers.Count == editors.Length && editors[index] != null && editors[index].target != null)
-                return editors[index].target;
-            if (index == 0 && editors[0] != null && !(editors[0].target is Component))
-                return editors[0].target;
+            if (index >= 0 && headers.Count == editors.Length && editors[index] != null && editors[index].target is Component byIndex)
+                return byIndex;
+            // The top header belongs to the inspected object; editors[0] may be an importer, so prefer the selection.
+            if (index == 0) return InspectedObject(editors);
+            return null;
+        }
+
+        private UnityEngine.Object InspectedObject(Editor[] editors)
+        {
+            bool locked = false;
+            try
+            {
+                var prop = window.GetType().GetProperty("isLocked", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                locked = prop != null && (bool)prop.GetValue(window);
+            }
+            catch (Exception)
+            {
+            }
+
+            if (!locked && Selection.activeObject != null) return Selection.activeObject;
+            foreach (var editor in editors)
+                if (editor != null && editor.target != null && !(editor.target is Component) && !(editor.target is AssetImporter))
+                    return editor.target;
             return null;
         }
 

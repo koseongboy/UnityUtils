@@ -179,7 +179,11 @@ namespace KoSeongBoy.UnityUtils
             if (Mathf.Abs(position.height - wanted) < 2f) return;
             var rect = position;
             rect.height = wanted;
-            if (centered) rect.y = CenterOnEditor(rect.size).y;
+            if (centered)
+            {
+                rect.y = CenterOnEditor(rect.size).y;
+                centered = false;
+            }
             position = rect;
         }
 
